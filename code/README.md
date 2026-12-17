@@ -1,65 +1,95 @@
-# Hotspot segmentation vs direct classification on tiny thermal images of solar modules
+# Hotspot Segmentation in Thermal Images of Solar Panels
 
-DAUST · Digital Image Processing & Computer Vision · Final project (Dr Guindo) · Cheikh Ahmadou Bamba SAMB
+**Explicit segmentation vs. direct classification on 40 × 24-pixel infrared images**
 
-Repository: https://github.com/Cheikhsmb/capstone-project-CS4814
+Cheikh Ahmadou Bamba SAMB · DAUST · Digital Image Processing and Computer Vision, final project (Dr Guindo)
 
-**Research question.** On 24×40-pixel thermal images of solar modules, does explicit hotspot segmentation
-(where the hot region is and how big it is) give a more reliable and explainable fault diagnosis than a direct classifier?
+<img src="figures/real_examples.png" width="520" alt="Real test modules: image, relative temperature and hot mask">
 
-**Short answer from our results.** The direct CNN classifier is clearly more reliable (macro-F1 0.62 vs 0.38 for a
-Random Forest on hotspot features), and adding the hotspot mask as an extra CNN input does not help (0.61).
-Segmentation itself works well when the hotspot is small and sharp (U-Net Dice 0.93 on a synthetic benchmark), and its
-features are readable, but most real fault classes are large, low-contrast patterns that a "find the hot blob" pipeline
-misses. Upscaling (any interpolation, or a learned super-resolution) does not change segmentation quality.
-Full numbers: [`results/summary.md`](results/summary.md).
+## The question
 
-## Pipeline
+A solar panel is a chain of cells. When one cell is cracked, dirty or shaded, it can’t carry the chain’s current and turns that energy into heat: a **hotspot**. A drone’s infrared camera sees it as a bright patch.
 
-| Step | Script | What it does |
-|---|---|---|
-| 1 | `scripts/01_prepare.py` | Caches the 20,000 images, makes the fixed stratified 70/15/15 split (`splits/split.csv`), class grid figure |
-| 2 | `scripts/02_interpolation.py` | Interpolation / super-resolution study: nearest, bilinear, bicubic, Lanczos, learned ESPCN (PSNR, SSIM) |
-| 3 | `scripts/03_segmentation.py` | Synthetic-hotspot benchmark; Otsu, local adaptive threshold, global R>k, tiny U-Net; Dice/IoU/Hausdorff; size & location error; interpolation effect; ablation |
-| 4 | `scripts/04_features_rf.py` | 23 connected-component features on the real images; Random Forest; depth-4 tree rules; ablations; permutation importance |
-| 5 | `scripts/05_cnn.py` | Small CNN on the image only vs image + U-Net hotspot mask, 3 seeds each |
-| 6 | `scripts/06_figures.py` | Summary figures and `results/summary.md` |
-| 7 | `scripts/07_slide_figures.py` | Wide figures used in the slides |
-| 8 | `scripts/08_pptx_figures.py` | Large-label figures used in the PowerPoint |
-| demo | `scripts/demo.py` | Diagnoses a few test modules, prints readable features and both models' predictions, saves `figures/demo.png` |
+This project asks: **on such tiny thermal images, does finding the hotspot first (where it is and how big) give a more reliable and explainable fault diagnosis than a classifier that reads the whole image?**
 
-Source code is in `src/`: `preprocess.py` (relative temperature, interpolation), `segment.py`, `synthetic.py`,
-`features.py`, `models.py` (CNN, U-Net), `metrics.py` (Dice, IoU, Hausdorff, F1).
+## What we found
+
+| | Result (test set, mean of 3 seeds) |
+|---|---|
+| Upscaling | Learned super-resolution reconstructs best (42.1 dB PSNR vs 36.5 dB for nearest), but segmentation does not improve (Dice changes by < 0.01) |
+| Segmentation (synthetic hotspots) | Otsu 0.10 · local adaptive 0.70 · **tiny U-Net 0.93** Dice |
+| Diagnosis (real images, macro-F1) | **Small CNN 0.62** · CNN + hotspot mask 0.61 · Random Forest on hotspot features 0.38 |
+
+**In short:** the direct CNN is more reliable. Segmentation locates spot-like hotspots precisely, but most fault classes in this dataset are large, low-contrast patterns (diode strips, a fully heated module, shading) that a “find the hot spot” pipeline misses.
+
+All numbers: [`results/summary.md`](results/summary.md).
+
+## Data
+
+[InfraredSolarModules](https://github.com/RaptorMaps/InfraredSolarModules) by Raptor Maps (MIT licence): 20,000 single-channel images, 12 classes (11 faults + No-Anomaly). The images are **not** included in this repo; see *Run it* below.
+
+The dataset has no pixel masks, so segmentation is measured on a **synthetic-hotspot benchmark**: Gaussian hot blobs are added to real No-Anomaly modules, so the true mask is known exactly. These blobs are smaller and sharper than many real faults, so read those scores as a best case for spot-like hotspots.
+
+## How it works
+
+1. **Relative temperature:** each image becomes R = (I − median) / (1.4826 · MAD), how far each pixel is above the module’s normal.
+2. **Upscaling study:** nearest, bilinear, bicubic, Lanczos and a learned ESPCN.
+3. **Find the hotspot:** Otsu, a local adaptive threshold, or a small U-Net.
+4. **Measure it:** connected components become 23 readable features (count, size, position, shape, heat).
+5. **Name the fault:** a Random Forest on those features vs. a small CNN on the image (with or without the mask).
+
+## Repository layout
+
+```
+src/          core code: preprocessing, segmentation, features, models, metrics
+scripts/      one script per experiment (run in order) + demo.py
+splits/       split.csv, the fixed 70/15/15 stratified split
+results/      tables (summary.md, *.json), trained weights, per-seed CNN runs
+figures/      result figures
+run_all.sh    runs every experiment end to end
+```
+
+| Script | What it does |
+|---|---|
+| `01_prepare.py` | Caches the images, makes the fixed split |
+| `02_interpolation.py` | Upscaling study (PSNR, SSIM) |
+| `03_segmentation.py` | Synthetic benchmark: Otsu, adaptive, U-Net; Dice, IoU, Hausdorff; ablation |
+| `04_features_rf.py` | Hotspot features and Random Forest on real images; feature importance |
+| `05_cnn.py` | Small CNN, image only vs. image + mask, 3 seeds |
+| `06_figures.py` | Summary figures and `results/summary.md` |
+| `demo.py` | Diagnoses a few test modules and explains each one |
+
+`07_slide_figures.py` and `08_pptx_figures.py` only redraw figures for the slides; their output isn’t committed.
 
 ## Run it
 
+Python 3.10+ on CPU; no GPU needed.
+
 ```bash
 pip install -r requirements.txt
-# get the data (MIT licence) and unzip it into data/
+
+# get the dataset and unzip it into data/
 git clone https://github.com/RaptorMaps/InfraredSolarModules.git
 unzip InfraredSolarModules/2020-02-14_InfraredSolarModules.zip -d data/
-bash run_all.sh          # about 1 hour on a 2-core CPU, no GPU needed
-python scripts/demo.py --n 4   # the demo shown in the presentation
+
+bash run_all.sh                 # every experiment, about 1 hour on a 2-core CPU
+python scripts/demo.py --n 4    # quick demo, a few seconds
 ```
 
 Expected layout: `data/InfraredSolarModules/images/*.jpg` and `data/InfraredSolarModules/module_metadata.json`.
 
+The demo prints, for each module, its hot blobs (size, position, heat) and what the Random Forest and the CNN predict, and saves `figures/demo.png`.
+
 ## Reproducibility
 
-- Fixed split published in `splits/split.csv` (seed 0, stratified by class). Thresholds and model selection use validation only.
-- Every learned model is run with seeds 0, 1 and 2; tables report mean ± std.
-- The synthetic benchmark is generated with fixed seeds (10/11/12 for train/val/test) and the test set is saved in `results/synthetic_test.npz`.
+- Fixed split in `splits/split.csv` (seed 0); thresholds and model choices use the validation set only.
+- Every learned model runs with seeds 0, 1 and 2; tables report mean ± std.
+- Synthetic benchmark seeds: 10 / 11 / 12 (train / val / test); the test set is saved in `results/synthetic_test.npz`.
 - Trained weights: `results/unet_seed0.pt`, `results/espcn_seed0.pt`, `results/cnn_image_seed0.pt`.
-- Per-seed CNN results and predictions: `results/cnn_runs/`.
 
-## Dataset card: synthetic-hotspot benchmark
+## Limitations
 
-InfraredSolarModules has image-level labels only, so segmentation cannot be scored on real anomalies. We add 0–3 Gaussian
-hot blobs (σ 0.7–2.6 px, +20 to +80 grey levels; 15% of images get none) to real No-Anomaly modules from each split,
-re-stretch to 0–255 like the camera export, and define the true mask as pixels where a blob's heat is at least half its
-peak. Test set: 1,500 images, 2.1% hot pixels. Limitation: real faults (diode strips, whole-module heating, shading) are
-larger and lower-contrast than these blobs, so segmentation scores here are an upper bound for small, sharp hotspots.
-
-## Data
-
-InfraredSolarModules, Raptor Maps (MIT licence): https://github.com/RaptorMaps/InfraredSolarModules
+- Segmentation is scored on synthetic blobs, not hand-labelled real masks.
+- Images are stretched one by one, so there is no absolute temperature.
+- Three classes have only 26–37 test images, so their scores are noisy.
+- All results come from one dataset.
