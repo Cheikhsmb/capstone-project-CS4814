@@ -1,0 +1,13 @@
+class,train,val,test,total
+No-Anomaly,7000,1500,1500,10000
+Cell,1314,281,282,1877
+Cell-Multi,902,193,193,1288
+Cracking,658,141,141,940
+Diode,1049,225,225,1499
+Diode-Multi,123,26,26,175
+Hot-Spot,174,38,37,249
+Hot-Spot-Multi,172,37,37,246
+Offline-Module,579,124,124,827
+Shadowing,739,159,158,1056
+Soiling,143,30,31,204
+Vegetation,1147,246,246,1639

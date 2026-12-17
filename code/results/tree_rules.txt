@@ -1,0 +1,46 @@
+|--- largest_max_R <= 2.71
+|   |--- max_R <= 1.69
+|   |   |--- intensity_std <= 14.65
+|   |   |   |--- intensity_std <= 9.95
+|   |   |   |   |--- class: No-Anomaly
+|   |   |   |--- intensity_std >  9.95
+|   |   |   |   |--- class: No-Anomaly
+|   |   |--- intensity_std >  14.65
+|   |   |   |--- R_spread <= 2.56
+|   |   |   |   |--- class: Diode-Multi
+|   |   |   |--- R_spread >  2.56
+|   |   |   |   |--- class: Offline-Module
+|   |--- max_R >  1.69
+|   |   |--- intensity_std <= 12.73
+|   |   |   |--- hot_mid_third <= 0.00
+|   |   |   |   |--- class: Shadowing
+|   |   |   |--- hot_mid_third >  0.00
+|   |   |   |   |--- class: Hot-Spot
+|   |   |--- intensity_std >  12.73
+|   |   |   |--- hot_centre_third <= 0.00
+|   |   |   |   |--- class: Diode
+|   |   |   |--- hot_centre_third >  0.00
+|   |   |   |   |--- class: Cell-Multi
+|--- largest_max_R >  2.71
+|   |--- largest_row <= 0.77
+|   |   |--- largest_mean_R <= 4.89
+|   |   |   |--- hot_area_frac <= 0.04
+|   |   |   |   |--- class: Cell
+|   |   |   |--- hot_area_frac >  0.04
+|   |   |   |   |--- class: Cracking
+|   |   |--- largest_mean_R >  4.89
+|   |   |   |--- hot_bottom_third <= 0.03
+|   |   |   |   |--- class: Soiling
+|   |   |   |--- hot_bottom_third >  0.03
+|   |   |   |   |--- class: Cracking
+|   |--- largest_row >  0.77
+|   |   |--- hot_area_frac <= 0.03
+|   |   |   |--- min_R <= -2.45
+|   |   |   |   |--- class: Cell
+|   |   |   |--- min_R >  -2.45
+|   |   |   |   |--- class: Shadowing
+|   |   |--- hot_area_frac >  0.03
+|   |   |   |--- min_R <= -6.51
+|   |   |   |   |--- class: Vegetation
+|   |   |   |--- min_R >  -6.51
+|   |   |   |   |--- class: Cracking

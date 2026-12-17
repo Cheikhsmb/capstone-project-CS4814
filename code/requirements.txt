@@ -1,0 +1,9 @@
+numpy
+pandas
+scipy
+scikit-learn>=1.4
+scikit-image>=0.24
+opencv-python-headless
+matplotlib
+pillow
+torch>=2.2

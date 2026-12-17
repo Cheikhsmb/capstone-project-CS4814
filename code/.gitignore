@@ -1,0 +1,7 @@
+data/
+__pycache__/
+*.pyc
+results/features_all.npz
+results/log_*.txt
+figures/pptx_*.png
+figures/slide_*.png
