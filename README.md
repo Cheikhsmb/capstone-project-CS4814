@@ -4,7 +4,7 @@
 
 Cheikh Ahmadou Bamba SAMB · DAUST · Digital Image Processing and Computer Vision, final project (Dr Guindo)
 
-<img src="figures/real_examples.png" width="520" alt="Real test modules: image, relative temperature and hot mask">
+<img src="code/figures/real_examples.png" width="520" alt="Real test modules: image, relative temperature and hot mask">
 
 ## The question
 
@@ -22,7 +22,7 @@ This project asks: **on such tiny thermal images, does finding the hotspot first
 
 **In short:** the direct CNN is more reliable. Segmentation locates spot-like hotspots precisely, but most fault classes in this dataset are large, low-contrast patterns (diode strips, a fully heated module, shading) that a “find the hot spot” pipeline misses.
 
-All numbers: [`results/summary.md`](results/summary.md).
+All numbers: [`code/results/summary.md`](code/results/summary.md).
 
 ## Data
 
@@ -41,6 +41,9 @@ The dataset has no pixel masks, so segmentation is measured on a **synthetic-hot
 ## Repository layout
 
 ```
+Report_Solar_Hotspot.pdf          the report (IEEE format)
+Solar_Hotspot_Presentation.pptx   the slides
+code/                             everything below lives here
 src/          core code: preprocessing, segmentation, features, models, metrics
 scripts/      one script per experiment (run in order) + demo.py
 splits/       split.csv, the fixed 70/15/15 stratified split
@@ -66,6 +69,7 @@ run_all.sh    runs every experiment end to end
 Python 3.10+ on CPU; no GPU needed.
 
 ```bash
+cd code
 pip install -r requirements.txt
 
 # get the dataset and unzip it into data/
